@@ -1,0 +1,20 @@
+# Rust build output
+server-rs/target/
+
+# Local Claude Code / editor config
+.claude/
+.vscode/
+.idea/
+*.swp
+
+# OS clutter
+.DS_Store
+Thumbs.db
+
+# Node (the original prototype)
+node_modules/
+npm-debug.log*
+
+# Secrets, if any are ever added
+.env
+.env.*

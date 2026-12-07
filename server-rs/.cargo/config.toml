@@ -1,0 +1,4 @@
+# Optimise for the CPU this is built on. When building on one machine to run
+# on another (e.g. a VPS), remove this or set it to that machine's CPU.
+[build]
+rustflags = ["-C", "target-cpu=native"]

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network overview paint</title>
+<style>
+  :root {
+    --bg: #0f1113;
+    --fg: #e8e6e3;
+    --muted: #8b8f94;
+    --line: #23272b;
+    --accent: #35c98a;
+    --cell: #16191c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 ui-sans-serif, system-ui, sans-serif;
+  }
+  main { max-width: 760px; padding: 64px 32px; }
+  h1 { font-size: 18px; font-weight: 500; margin: 0 0 16px; }
+  p { color: var(--muted); margin: 0 0 32px; }
+  .bar { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  label { color: var(--muted); }
+  input {
+    width: 48px; margin-left: 6px; padding: 2px 6px;
+    background: transparent; color: var(--fg); font: inherit;
+    border: 1px solid var(--line); border-radius: 4px;
+  }
+  button {
+    background: none; border: 0; padding: 0; cursor: pointer;
+    color: var(--accent); font: inherit;
+  }
+  button:hover { text-decoration: underline; }
+  h2 { font-size: 16px; font-weight: 500; margin: 48px 0 12px; }
+  .canvas-wrap { width: 100%; }
+  canvas { display: block; touch-action: none; border-radius: 4px; }
+  #paint { cursor: crosshair; user-select: none; }
+  .hint, .caption { font-size: 14px; color: var(--muted); margin-top: 12px; }
+  kbd {
+    font: 12px ui-monospace, monospace; color: var(--fg);
+    border: 1px solid var(--line); border-radius: 3px; padding: 0 4px;
+  }
+  #status { font-size: 14px; color: var(--muted); margin-top: 32px; font-variant-numeric: tabular-nums; }
+  #draw { margin-left: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Network overview paint</h1>
+  <p>Paint something, open DevTools → Network, then hit draw. The page saves it, reloads,
+     and draws it in the overview strip once loading finishes.</p>
+
+  <div class="bar">
+    <label>Rows<input id="rows" type="number" min="1" max="10" value="10"></label>
+    <label>Columns<input id="cols" type="number" min="4" max="80" value="32"></label>
+    <button id="undo">Undo</button>
+    <button id="clear">Clear</button>
+    <button id="invert">Invert</button>
+    <button id="draw">Draw →</button>
+  </div>
+
+  <div class="canvas-wrap"><canvas id="paint"></canvas></div>
+  <div class="hint">Drag to paint · start on a filled cell or right-drag to erase ·
+    <kbd>⌘Z</kbd> undo · <kbd>C</kbd> clear · <kbd>I</kbd> invert · <kbd>Enter</kbd> draw</div>
+
+  <h2>Preview</h2>
+  <div class="canvas-wrap"><canvas id="mini"></canvas></div>
+  <div class="caption">Roughly how it'll look in the overview strip, which fits about 10 rows.</div>
+  <div id="status"></div>
+</main>
+
+<script>
+  if (location.protocol === 'file:') {
+    document.querySelector('main').innerHTML = '<h1>Open this through the server</h1><p>Run <code>node server.js</code>, then go to <a style="color:#35c98a" href="http://localhost:7300">localhost:7300</a>.</p>';
+  }
+</script>
+<script src="art.js"></script>
+</body>
+</html>
