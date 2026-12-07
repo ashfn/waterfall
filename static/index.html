@@ -113,7 +113,7 @@ if (!navigator.userAgentData?.brands?.some((b) => /Chromium|Google Chrome/.test(
 // warm-ups measure the round trip, and each request tells the server how late it
 // left and the round trip, so the server knows how long to hold it.
 //
-// Served by the Rust server in server-rs/ (this file is built into the binary).
+// Served by the Rust server in src/main.rs (this file is built into the binary).
 //
 // Painting makes no network requests, so nothing but the drawing ends up in the strip.
 
@@ -124,6 +124,7 @@ const GAP_COLS = 2;     // blank columns between the warm-up dots and the pictur
 const FILL = 0.97;      // end at 97% of the strip's width, leaving room for lag
 const MAX_ROWS = 10;
 const MIN_UNIT = 25;    // fastest ms per column (raised automatically on slow links)
+const WARM_STAGGER = 4; // ms between warm-up starts, so rows are claimed in order
 const COLOURS = { bg: '#16191c', ink: '#35c98a', hover: '#2a3a33', strip: '#4c8dff', warm: '#3a3f44' };
 
 // ---------- picture state ----------
@@ -314,11 +315,13 @@ async function drawArt() {
 
   const hit = (row, path) => fetch(rowOrigin(row) + path, { cache: 'no-store' }).then((r) => r.text());
 
-  // 1. Claim rows top to bottom with one warm-up each.
+  // 1. Claim rows with one warm-up each. They run in parallel (each opens its own
+  //    connection, which takes a few round trips), started a few ms apart so the
+  //    strip still sees the connections top to bottom.
   setStatus('Drawing…');
-  const trips = [];
-  for (let r = 0; r < art.rows; r++) {
-    const url = rowOrigin(r) + `/w?${Date.now()}`;
+  const trips = await Promise.all(Array.from({ length: art.rows }, async (_, r) => {
+    await sleep(r * WARM_STAGGER);
+    const url = rowOrigin(r) + `/w?${Date.now()}-${r}`;
     const t = performance.now();
     await fetch(url, { cache: 'no-store' }).then((res) => res.text());
     // Round trip = request sent → first byte back, from the browser's own timing
@@ -326,8 +329,8 @@ async function drawArt() {
     // connection, and the total time would wrongly include connecting (and TLS),
     // which on a real network is another round trip or two.
     const e = performance.getEntriesByName(url).pop();
-    trips.push(e && e.responseStart > 0 ? e.responseStart - e.requestStart : performance.now() - t);
-  }
+    return e && e.responseStart > 0 ? e.responseStart - e.requestStart : performance.now() - t;
+  }));
   const rtt = trips.slice().sort((a, b) => a - b)[Math.floor(trips.length / 2)];
   const warmEnd = performance.now();
 
