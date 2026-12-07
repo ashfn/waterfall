@@ -148,7 +148,7 @@ function handler(req, res) {
   const url = new URL(req.url, 'http://x');
   const port = req.socket.localPort;
 
-  // Static files: any file in this folder (index.html, art.js, sw-demo.html, …).
+  // Static files: any file in this folder (index.html, art.js).
   if (port === MAIN_PORT && req.method === 'GET' && url.pathname !== '/favicon.ico') {
     const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
     const file = path.join(__dirname, path.normalize(rel));

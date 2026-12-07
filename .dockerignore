@@ -1,0 +1,6 @@
+target
+.cargo
+.git
+.claude
+prototype
+*.md

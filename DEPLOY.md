@@ -1,6 +1,6 @@
 # Deploying to waterfall.ashfn.com on Railway
 
-One Railway service, built from the `Dockerfile` in this folder.
+One Railway service, built from the `Dockerfile` at the repo root.
 
 ## Why it needs 10 domains
 
@@ -26,12 +26,13 @@ so this needs **Pro**.
 ## Steps
 
 1. **Create the service.** Either:
-   - **GitHub:** push this project, create a Railway service from the repo, and
-     set **Settings → Root Directory** to `server-rs`. Or:
-   - **CLI**, from this folder: `railway login`, `railway init`, `railway up`.
+   - **GitHub:** create a Railway service from the repo (leave Root Directory
+     empty). Or:
+   - **CLI**, from the repo root: `railway login`, `railway init`, `railway up`.
 
    Railway finds the `Dockerfile` and `railway.json` (Dockerfile build,
-   health check on `/`, always restart) and sets `PORT` itself.
+   health check on `/`, always restart) and sets `PORT` itself. Set the service
+   variable `PORT=8080` so it matches the port you give the domains.
 
 2. **Pick a region** close to most visitors (Settings → Region). Bars can't be
    shorter than one round trip, so a nearby region means faster, cleaner drawings.

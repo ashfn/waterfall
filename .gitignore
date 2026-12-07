@@ -1,5 +1,5 @@
 # Rust build output
-server-rs/target/
+/target/
 
 # Local Claude Code / editor config
 .claude/

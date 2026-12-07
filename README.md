@@ -1,4 +1,4 @@
-# waterfall (Rust)
+# waterfall
 
 Draws a painted picture in the Chrome DevTools Network overview strip by timing
 HTTP requests. One binary; the page (`static/index.html`) is built into it.
@@ -9,6 +9,8 @@ cargo build --release
 ```
 
 Hosting: see [DEPLOY.md](DEPLOY.md) (Railway, waterfall.ashfn.com).
+
+`prototype/` holds the original Node.js version (`node prototype/server.js`).
 
 | Env var     | Default          | Meaning |
 |-------------|------------------|---------|
