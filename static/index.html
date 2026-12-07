@@ -123,8 +123,9 @@ const KEY = 'waterfallPaint.v4';
 const GAP_COLS = 2;     // blank columns between the warm-up dots and the picture
 const FILL = 0.97;      // end at 97% of the strip's width, leaving room for lag
 const MAX_ROWS = 10;
-const MIN_UNIT = 25;    // fastest ms per column (raised automatically on slow links)
+const MIN_UNIT = 60;    // fastest ms per column (raised automatically on slow links)
 const WARM_STAGGER = 4; // ms between warm-up starts, so rows are claimed in order
+const EXTRA_ROUNDS = 2; // extra round-trip samples per row after connecting
 const COLOURS = { bg: '#16191c', ink: '#35c98a', hover: '#2a3a33', strip: '#4c8dff', warm: '#3a3f44' };
 
 // ---------- picture state ----------
@@ -319,24 +320,35 @@ async function drawArt() {
   //    connection, which takes a few round trips), started a few ms apart so the
   //    strip still sees the connections top to bottom.
   setStatus('Drawing…');
-  const trips = await Promise.all(Array.from({ length: art.rows }, async (_, r) => {
-    await sleep(r * WARM_STAGGER);
-    const url = rowOrigin(r) + `/w?${Date.now()}-${r}`;
+  const warm = async (r, round) => {
+    const url = rowOrigin(r) + `/w?${Date.now()}-${r}-${round}`;
     const t = performance.now();
     await fetch(url, { cache: 'no-store' }).then((res) => res.text());
     // Round trip = request sent → first byte back, from the browser's own timing
-    // (the server allows this with Timing-Allow-Origin). Each warm-up opens a new
-    // connection, and the total time would wrongly include connecting (and TLS),
-    // which on a real network is another round trip or two.
+    // (the server allows this with Timing-Allow-Origin). The first warm-up opens a
+    // new connection, and the total time would wrongly include connecting (and
+    // TLS), which on a real network is another round trip or two.
     const e = performance.getEntriesByName(url).pop();
     return e && e.responseStart > 0 ? e.responseStart - e.requestStart : performance.now() - t;
+  };
+  const trips = await Promise.all(Array.from({ length: art.rows }, async (_, r) => {
+    await sleep(r * WARM_STAGGER);
+    return warm(r, 0);
   }));
-  const rtt = trips.slice().sort((a, b) => a - b)[Math.floor(trips.length / 2)];
+  // More samples on the now-open connections (about one round trip per round):
+  // round trips on real networks jump around, and one instant can mislead.
+  for (let round = 1; round <= EXTRA_ROUNDS; round++) {
+    trips.push(...await Promise.all(Array.from({ length: art.rows }, (_, r) => warm(r, round))));
+  }
+  trips.sort((a, b) => a - b);
+  const rtt = trips[Math.floor(trips.length / 2)];         // typical: what the server subtracts
+  const slowRtt = trips[Math.floor(trips.length * 0.9)];   // slow end: what columns must survive
   const warmEnd = performance.now();
 
-  // 2. ms per column: at least twice the round trip (a bar can't be shorter
-  //    than one), and ending the last pixel just inside a power of 1.25 ms.
-  const minUnit = Math.max(MIN_UNIT, rtt * 2);
+  // 2. ms per column: at least twice a slow round trip (a bar can't be shorter
+  //    than one, and most of it should be the blue "receiving" part), and ending
+  //    the last pixel just inside a power of 1.25 ms.
+  const minUnit = Math.max(MIN_UNIT, slowRtt * 2);
   let span = 1;
   while (FILL * span < warmEnd + cols * minUnit) span *= 1.25;
   const unit = (FILL * span - warmEnd) / cols;
@@ -358,7 +370,7 @@ async function drawArt() {
   }));
   drawing = false;
   setStatus(`Drawn in ${(performance.now() / 1000).toFixed(1)}s · ${segs.length} requests · ` +
-    `${unit.toFixed(0)} ms per column · ${rtt.toFixed(1)} ms round trip`);
+    `${unit.toFixed(0)} ms per column · round trip ${rtt.toFixed(0)} ms (slow ${slowRtt.toFixed(0)} ms)`);
 }
 
 // On every load: draw the saved picture if it has any ink. "Draw" just
